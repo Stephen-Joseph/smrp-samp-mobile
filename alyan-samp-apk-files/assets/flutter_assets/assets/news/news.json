@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "welcome",
+      "tab": "news",
+      "title": "Welcome to ReSA Multiplayer",
+      "date": "2026-11-01",
+      "body": "ReSA Multiplayer is the open multiplayer engine that connects you to SA-MP and open.mp servers.\n\nTap News here for announcements, and Updates for what each release changed. You will see the latest posts as soon as you are online.",
+      "image": null,
+      "new": false,
+      "i18n": {
+        "ro": {
+          "title": "Bun venit în ReSA Multiplayer",
+          "body": "ReSA Multiplayer este motorul de multiplayer deschis care te conectează la serverele SA-MP și open.mp.\n\nApasă Noutăți aici pentru anunțuri și Actualizări pentru ce s-a schimbat în fiecare versiune. Vei vedea cele mai recente postări imediat ce ești online."
+        }
+      }
+    }
+  ]
+}
