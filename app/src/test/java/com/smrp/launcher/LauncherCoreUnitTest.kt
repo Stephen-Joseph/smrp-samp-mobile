@@ -1,5 +1,6 @@
 package com.smrp.launcher
 
+import com.samp.mobile.game.ui.LoadingScreen
 import com.smrp.launcher.config.AppConstants
 import com.smrp.launcher.data.CacheDownloadManager
 import com.smrp.launcher.data.CachePhase
@@ -285,6 +286,35 @@ class LauncherCoreUnitTest {
         // Adding a game file in texdb marks local game folders as present
         File(rootDir, "texdb/gta3.img").writeText("data")
         assertTrue(CacheDownloadManager.hasLocalGameFolders(rootDir))
+    }
+
+    @Test
+    fun loadingScreenProgressAndCenterCropScalesWorkCleanly() {
+        assertEquals(5, LoadingScreen.progressForElapsedMs(0L))
+        val mid = LoadingScreen.progressForElapsedMs(3500L)
+        assertTrue(mid in 30..80)
+        assertEquals(
+            LoadingScreen.MAX_PRE_READY_PROGRESS,
+            LoadingScreen.progressForElapsedMs(60_000L)
+        )
+
+        val endpoint = "${AppConstants.SERVER_IP}:${AppConstants.SERVER_PORT}"
+        assertEquals("Loading game assets...", LoadingScreen.statusForProgress(10, endpoint))
+        assertEquals("Initializing SA-MP libraries...", LoadingScreen.statusForProgress(45, endpoint))
+        assertEquals("Connecting to 15.235.192.83:3333...", LoadingScreen.statusForProgress(85, endpoint))
+        assertEquals("Ready! Launching game...", LoadingScreen.statusForProgress(100, endpoint))
+
+        // Wider 20:9 screen playing 16:9 video -> crops top/bottom by scaling Y > 1
+        val wideScales = LoadingScreen.computeCenterCropScales(2400, 1080, 1920, 1080)!!
+        assertEquals(1.0f, wideScales.first, 0.001f)
+        assertEquals(1.25f, wideScales.second, 0.001f)
+
+        // Square-ish 4:3 screen playing 16:9 video -> crops left/right by scaling X > 1
+        val tallScales = LoadingScreen.computeCenterCropScales(1440, 1080, 1920, 1080)!!
+        assertEquals(1.3333f, tallScales.first, 0.001f)
+        assertEquals(1.0f, tallScales.second, 0.001f)
+
+        assertNull(LoadingScreen.computeCenterCropScales(0, 1080, 1920, 1080))
     }
 
     private fun buildMockInfoResponse(
