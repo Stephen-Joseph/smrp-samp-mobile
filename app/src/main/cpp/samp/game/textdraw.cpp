@@ -53,11 +53,6 @@ CTextDraw::CTextDraw(TEXT_DRAW_TRANSMIT* pTextDrawTransmit, const char* szText)
     m_TextDrawData.iTextureSlot = -1;
     SetText(szText);
 
-    if (m_TextDrawData.dwStyle == 4) {
-        m_TextDrawData.iTextureSlot = GetFreeTextDrawTextureSlot();
-        LoadTexture();
-    }
-
     m_TextDrawData.bHasRectArea = false;
     m_rectArea.left = 0.0f;
     m_rectArea.right = 0.0f;
@@ -70,13 +65,13 @@ CTextDraw::CTextDraw(TEXT_DRAW_TRANSMIT* pTextDrawTransmit, const char* szText)
 // 0.3.7
 CTextDraw::~CTextDraw()
 {
-    if (m_TextDrawData.iTextureSlot != -1 && m_TextDrawData.iTextureSlot != 0x0 && TextDrawTexture[m_TextDrawData.iTextureSlot]) RwTextureDestroy((RwTexture*)TextDrawTexture[m_TextDrawData.iTextureSlot]);
+    // DestroyTextDrawTexture releases both the reference and the slot.
     DestroyTextDrawTexture(m_TextDrawData.iTextureSlot);
 }
 
 uintptr_t LoadFromTxdSlot(const char* szSlot, const char* szTexture)
 {
-    RwTexture* tex;
+    RwTexture* tex = nullptr;
     if (strncmp(szSlot, "none", 5u))
     {
         /*uintptr_t v10 = ((int (*)(const char*))(g_libGTASA + 0x55BB85))(szSlot);
@@ -228,6 +223,8 @@ void CTextDraw::DrawDefault()
 
 void CTextDraw::DrawTextured()
 {
+    if (m_TextDrawData.iTextureSlot < 0) return;
+
     float scaleX = (float)(RsGlobal->maximumWidth) * (1.0f / 640.0f);
     float scaleY = (float)(RsGlobal->maximumHeight) * (1.0f / 448.0f);
 
@@ -265,10 +262,14 @@ void CTextDraw::SetText(const char* szText)
     strncpy(m_szText, szText, 800);
     m_szText[800] = 0;
 
-    if (m_TextDrawData.dwStyle == 4 && m_TextDrawData.iTextureSlot != -1)
+    if (m_TextDrawData.dwStyle == 4)
     {
-        DestroyTextDrawTexture(m_TextDrawData.iTextureSlot);
-        LoadTexture();
+        // A released slot may be assigned to another HUD sprite.
+        if (m_TextDrawData.iTextureSlot >= 0)
+            DestroyTextDrawTexture(m_TextDrawData.iTextureSlot);
+        m_TextDrawData.iTextureSlot = GetFreeTextDrawTextureSlot();
+        if (m_TextDrawData.iTextureSlot >= 0)
+            LoadTexture();
     }
 }
 
@@ -341,6 +342,9 @@ void CTextDraw::SnapshotProcess()
     if (snapshot)
     {
         m_TextDrawData.iTextureSlot = GetFreeTextDrawTextureSlot();
-        TextDrawTexture[m_TextDrawData.iTextureSlot] = snapshot;
+        if (m_TextDrawData.iTextureSlot >= 0)
+            TextDrawTexture[m_TextDrawData.iTextureSlot] = snapshot;
+        else
+            RwTextureDestroy(reinterpret_cast<RwTexture*>(snapshot));
     }
 }
